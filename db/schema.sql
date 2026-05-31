@@ -99,3 +99,61 @@ CREATE INDEX idx_rejections_claim
 -- リードモデル: テナント + ステータスでの検索
 CREATE INDEX idx_claim_list_tenant_status
     ON expense_claim_list_view(tenant_id, status);
+
+-- =============================================================================
+-- ユーザー管理ドメイン
+-- =============================================================================
+
+-- 招待（集約ルート）
+CREATE TABLE invitations (
+    id BINARY(16) PRIMARY KEY COMMENT 'UUID v7',
+    organization_id BINARY(16) NOT NULL COMMENT '組織ID',
+    status ENUM('pending','sent','accepted','cancelled','expired','failed') NOT NULL,
+    name VARCHAR(100) NOT NULL COMMENT '招待するメンバー名',
+    email VARCHAR(254) NOT NULL COMMENT '招待するメールアドレス',
+    initial_role ENUM('admin','member','viewer') NOT NULL COMMENT '初期ロール',
+    invited_by BINARY(16) NOT NULL COMMENT '招待した管理者のID',
+    expires_at DATETIME NOT NULL COMMENT '有効期限',
+    version INT NOT NULL DEFAULT 0 COMMENT '楽観的ロック',
+    deleted_at DATETIME NULL COMMENT '論理削除',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- メンバー（集約ルート）
+CREATE TABLE members (
+    id BINARY(16) PRIMARY KEY COMMENT 'UUID v7',
+    organization_id BINARY(16) NOT NULL COMMENT '組織ID',
+    name VARCHAR(100) NOT NULL COMMENT 'メンバー名',
+    email VARCHAR(254) NOT NULL COMMENT 'メールアドレス',
+    role ENUM('admin','member','viewer') NOT NULL COMMENT 'ロール',
+    status ENUM('active','disabled') NOT NULL DEFAULT 'active',
+    version INT NOT NULL DEFAULT 0 COMMENT '楽観的ロック',
+    deleted_at DATETIME NULL COMMENT '論理削除',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 招待: 組織 + ステータスでの検索
+CREATE INDEX idx_invitations_org_status
+    ON invitations(organization_id, status, deleted_at);
+
+-- 招待: 組織 + メールでの重複チェック
+CREATE INDEX idx_invitations_org_email
+    ON invitations(organization_id, email);
+
+-- 招待: 組織 + 有効期限（期限切れバッチ用）
+CREATE INDEX idx_invitations_org_expires
+    ON invitations(organization_id, expires_at);
+
+-- メンバー: 組織 + ステータスでの検索
+CREATE INDEX idx_members_org_status
+    ON members(organization_id, status, deleted_at);
+
+-- メンバー: 組織 + メールでの検索
+CREATE INDEX idx_members_org_email
+    ON members(organization_id, email);
+
+-- メンバー: 組織 + ロールでの管理者数カウント
+CREATE INDEX idx_members_org_role
+    ON members(organization_id, role);

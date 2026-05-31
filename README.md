@@ -133,6 +133,66 @@ go test ./...
 
 GWT（Given-When-Then）形式で 13 ケース実装済み。
 
+
+---
+
+## ユーザー管理ドメイン
+
+経費精算に加え、SaaS のユーザー管理ドメインも同じ設計プロセスで実践した。
+
+### Event Storming
+
+組織作成 → 招待 → 承認/却下 → メンバー追加 → ロール変更 / 無効化のフローを洗い出した。
+
+![Event Storming](docs/user-management/event-storming.jpg)
+
+### Example Mapping
+
+#### メンバーを招待する
+
+必須項目、メールアドレスバリデーション、重複招待防止のルールを深掘り。
+
+![Example Mapping - Invite](docs/user-management/example-mapping-invite.jpg)
+
+#### メンバーのロールを変更する / 無効化する
+
+管理者0人問題、セルフ操作禁止、楽観ロックの考慮を深掘り。
+
+![Example Mapping - Role & Disable](docs/user-management/example-mapping-role-disable.jpg)
+
+### 集約設計
+
+#### 招待集約（Invitation）
+
+状態遷移: pending → sent → accepted / cancelled / expired / failed
+
+![Aggregate - Invitation](docs/user-management/aggregate-invitation.jpg)
+
+#### メンバー集約（Member）
+
+状態遷移: active → disabled
+
+![Aggregate - Member](docs/user-management/aggregate-member.jpg)
+
+### ユビキタス言語
+
+| 日本語 | 英語（コード） | 定義 |
+|--------|-------------|------|
+| 組織 | Organization | メンバーが所属するテナント |
+| 招待 | Invitation | 組織にメンバーを追加申請すること。独自のライフサイクルを持つ |
+| メンバー | Member | 組織に所属するユーザー。招待承認後に作成される |
+| ロール | Role | メンバーの権限（admin / member / viewer） |
+| 無効化 | Disable | メンバーのステータスを無効にすること |
+
+### 設計判断
+
+| 判断 | 選択 | 理由 |
+|------|------|------|
+| 招待とメンバーを分離 | 別集約 | ライフサイクルが独立。招待を削除してもメンバーは消えない |
+| メンバー作成タイミング | 招待承認後 | 招待中はメンバーではない。ロール変更・無効化の対象にならない |
+| 重複招待チェック | アプリ層 | MySQL に部分ユニーク制約がないため、アクティブなステータスをアプリ層でチェック |
+| 管理者0人チェック | ドメインサービス | 他メンバーを参照する必要があり、集約内で完結しない |
+
 ## 技術スタック
 
 - Go 1.24+
