@@ -26,7 +26,7 @@ func newTestAdmin(t *testing.T) *member.Member {
 		member.OrganizationID("org-1"),
 		"鈴木管理者",
 		"suzuki@company.com",
-		member.RoleAdmin,
+		member.RoleManager,
 	)
 	require.NoError(t, err)
 	return m

@@ -51,7 +51,8 @@ func (m *Member) ChangeRole(operatorID MemberID, operatorRole Role, newRole Role
 	if m.status != StatusActive {
 		return ErrInvalidStatus
 	}
-	if operatorRole != RoleAdmin {
+	// manager, director, executive はロール変更可能
+	if operatorRole != RoleManager && operatorRole != RoleDirector && operatorRole != RoleExecutive {
 		return ErrNotAdmin
 	}
 	if operatorID == m.id {

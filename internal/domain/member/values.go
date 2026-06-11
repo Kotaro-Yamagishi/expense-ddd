@@ -21,9 +21,11 @@ type OrganizationID string
 type Role string
 
 const (
-	RoleAdmin  Role = "admin"
-	RoleMember Role = "member"
-	RoleViewer Role = "viewer"
+	RoleManager   Role = "manager"
+	RoleDirector  Role = "director"
+	RoleExecutive Role = "executive"
+	RoleMember    Role = "member"
+	RoleViewer    Role = "viewer"
 )
 
 // Status はメンバーのステータス
